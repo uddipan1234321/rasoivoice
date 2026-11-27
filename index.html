@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RasoiVoice — Voice-First Kitchen & Tiffin Assistant</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div>
+        <h1>RasoiVoice</h1>
+        <p class="subtitle">Hands-Free Tiffin & Kitchen Assistant</p>
+      </div>
+      <div class="header-actions">
+        <button id="muteBtn" class="icon-btn" title="Toggle Spoken Replies">🔊 Sound On</button>
+        <button id="settingsBtn" class="icon-btn" title="Voice & API Settings">⚙️ API</button>
+      </div>
+    </header>
+
+    <!-- Wispr Flow API Status Banner (Satisfies No-Key Requirement) -->
+    <div id="apiBanner" class="api-banner">
+      <span id="apiStatusText">⚠️ Wispr Flow API: <strong>Key not set</strong> — Running on built-in Browser Voice Engine</span>
+      <button id="openApiModalLink" class="link-btn">Configure</button>
+    </div>
+
+    <!-- Confirmation Alert Bar (For Incoming WhatsApp or High-Risk Billing) -->
+    <section id="confirmBar" class="confirm-bar hidden">
+      <div class="confirm-content">
+        <span class="badge-alert">CONFIRMATION NEEDED</span>
+        <p id="confirmMessage"></p>
+      </div>
+      <div class="confirm-actions">
+        <button id="confirmYesBtn" class="btn btn-green">✅ Haan, Confirm</button>
+        <button id="confirmNoBtn" class="btn btn-red">❌ Cancel</button>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="kitchen">🍳 Kitchen Live</button>
+      <button class="tab-btn" data-tab="orders">📦 Orders Board</button>
+      <button class="tab-btn" data-tab="money">💰 Money & Dues</button>
+    </nav>
+
+    <!-- TAB 1: KITCHEN LIVE MODE -->
+    <main id="tab-kitchen" class="tab-panel active">
+      <section class="counter-grid">
+        <div class="stat-card highlight">
+          <span class="stat-label">Total Rotis</span>
+          <span id="statRotis" class="stat-value">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Active Tiffins</span>
+          <span id="statTiffins" class="stat-value">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">No-Onion / Jain</span>
+          <span id="statNoOnion" class="stat-value">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Packed Ready</span>
+          <span id="statPacked" class="stat-value">0</span>
+        </div>
+      </section>
+
+      <!-- Demo & Safety Controls -->
+      <section class="action-strip">
+        <button id="simulateWaBtn" class="btn btn-whatsapp">💬 Simulate WhatsApp Change</button>
+        <button id="undoBtn" class="btn btn-warning" disabled>↩️ Undo Last Action</button>
+      </section>
+
+      <!-- Quick Test Chips (For testing without a microphone) -->
+      <section class="card">
+        <h2>Try Saying (or Tap to Test)</h2>
+        <div class="chip-list">
+          <button class="chip" data-cmd="Verma ji ke 2 extra roti add karo">"Verma ji ke 2 extra roti add karo"</button>
+          <button class="chip" data-cmd="Sharma ji ka aaj ka lunch cancel kar do">"Sharma ji ka lunch cancel kar do"</button>
+          <button class="chip" data-cmd="Priya aur Rahul ka dabba pack ho gaya">"Priya aur Rahul ka dabba pack ho gaya"</button>
+          <button class="chip" data-cmd="Kal ke liye kitna atta aur pyaaz lagega">"Kal kitna atta aur pyaaz lagega?"</button>
+          <button class="chip" data-cmd="Is mahine kitna paisa baaki hai">"Is mahine kitna paisa baaki hai?"</button>
+          <button class="chip chip-danger" data-cmd="Verma ji ke 20 extra roti add karo">"Verma ji ke 20 extra roti" (Safety Test)</button>
+        </div>
+
+        <!-- Text Fallback Input -->
+        <form id="textCommandForm" class="text-fallback">
+          <input type="text" id="textCommandInput" placeholder="Or type a Hinglish command here..." />
+          <button type="submit" class="btn btn-primary">Send</button>
+        </form>
+      </section>
+
+      <!-- Live Voice Transcript Log -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Live Voice Transcript</h2>
+          <button id="simulateNoiseBtn" class="btn-small">🔊 Test Cooker Noise</button>
+        </div>
+        <div id="transcriptLog" class="transcript-log"></div>
+      </section>
+    </main>
+
+    <!-- TAB 2: ORDERS & STATUS BOARD -->
+    <main id="tab-orders" class="tab-panel">
+      <section class="card">
+        <div class="card-header">
+          <h2>Today's Tiffin Orders</h2>
+          <button id="openNewOrderBtn" class="btn btn-primary" style="padding: 7px 12px; font-size: 0.84rem;">➕ New Order</button>
+        </div>
+        <div id="ordersList" class="orders-list"></div>
+      </section>
+    </main>
+
+    <!-- TAB 3: MONEY & BUSINESS DASHBOARD -->
+    <main id="tab-money" class="tab-panel">
+      <section class="counter-grid three-col">
+        <div class="stat-card">
+          <span class="stat-label">Today's Value</span>
+          <span id="statTodayRev" class="stat-value">₹0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Monthly Billed</span>
+          <span id="statMonthlyBilled" class="stat-value">₹0</span>
+        </div>
+        <div class="stat-card highlight-red">
+          <span class="stat-label">Pending Dues</span>
+          <span id="statPendingDues" class="stat-value">₹0</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Customer Monthly Ledger</h2>
+        <div id="ledgerList" class="ledger-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Floating Voice Mic Orb -->
+  <div class="mic-dock">
+    <div id="micStatus" class="mic-status">Tap Mic & Speak in Hindi / Hinglish / English</div>
+    <button id="micBtn" class="mic-orb" aria-label="Start Voice Command">
+      <span class="mic-icon">🎙️</span>
+    </button>
+  </div>
+
+  <!-- Settings / Wispr Flow API Modal -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-box">
+      <h3>Voice & Wispr Flow API Settings</h3>
+      <p class="modal-note">
+        This prototype runs completely without any API key using your browser's Speech Engine.
+        Optionally enter a Wispr Flow API key below for cloud Hinglish cleanup.
+      </p>
+      <label class="field-label" for="wisprKeyInput">Wispr Flow API Key (Optional)</label>
+      <input type="password" id="wisprKeyInput" class="modal-input" placeholder="Leave blank for Built-in Voice Mode" />
+
+      <label class="field-label" for="langSelect">Speech Recognition Language</label>
+      <select id="langSelect" class="modal-input">
+        <option value="en-IN" selected>Hinglish / Indian English (en-IN)</option>
+        <option value="hi-IN">Hindi (hi-IN)</option>
+      </select>
+
+      <div class="modal-actions">
+        <button id="saveSettingsBtn" class="btn btn-primary">Save</button>
+        <button id="closeSettingsBtn" class="btn btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WhatsApp Payment Reminder Modal -->
+  <div id="reminderModal" class="modal hidden">
+    <div class="modal-box">
+      <h3>WhatsApp Payment Reminder</h3>
+      <textarea id="reminderText" rows="5" class="modal-input"></textarea>
+      <div class="modal-actions">
+        <button id="copyReminderBtn" class="btn btn-whatsapp">📋 Copy Message</button>
+        <button id="closeReminderBtn" class="btn btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+<!-- Create New Order Modal -->
+  <div id="newOrderModal" class="modal hidden">
+    <div class="modal-box">
+      <h3>Create New Tiffin Order</h3>
+      <form id="newOrderForm">
+        <label class="field-label" for="newCustName">Customer Name</label>
+        <input type="text" id="newCustName" class="modal-input" placeholder="e.g., Amit Sharma" required />
+
+        <label class="field-label" for="newCustRotis">Base Rotis</label>
+        <input type="number" id="newCustRotis" class="modal-input" value="4" min="1" max="20" required />
+
+        <label class="field-label" for="newCustNote">Meal Note / Customization</label>
+        <select id="newCustNote" class="modal-input">
+          <option value="Regular">Regular</option>
+          <option value="No Onion">No Onion / Jain</option>
+          <option value="Less Oil">Less Oil</option>
+          <option value="Extra Dal">Extra Dal</option>
+          <option value="Extra Spicy">Extra Spicy</option>
+        </select>
+
+        <label class="field-label" for="newCustPlan">Monthly Plan (₹)</label>
+        <input type="number" id="newCustPlan" class="modal-input" value="3000" min="0" step="100" required />
+
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-green">✅ Add Order</button>
+          <button type="button" id="closeNewOrderBtn" class="btn btn-secondary">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
